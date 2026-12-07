@@ -1,52 +1,50 @@
-"""The End Is Nigh: Funniest Doomsday Prediction — make.fun entry.
+"""One-line doomsday prediction for the make.fun bounty
+"The End Is Nigh: Funniest Doomsday Prediction".
 
-Writes a single funny one-line doomsday prediction, naming the day
-the world ends and a short reason, to /output/entry.txt.
+The entry is a single sentence (1-200 characters, one line) that predicts
+how the world ends: leap day collects the extra 24 hours humanity borrowed
+and takes the whole planet as interest.
 
-Python 3.13, standard library only. Deterministic: the same line
-is written on every run.
+Running this script validates the entry against the competition gate and
+writes it to /output/entry.txt.
 """
 
-import os
 from pathlib import Path
 
-# The entry: one sentence, a named end-of-the-world date, and a
-# reason that fits the date — leap day comes to collect the time
-# humanity borrowed from it.
 ENTRY = (
-    "The world ends on February 29, 2028, when leap day finally "
-    "collects the extra 24 hours humanity borrowed and takes the "
-    "whole planet as interest."
+    "The world ends on February 29, 2028, when leap day finally collects "
+    "the extra 24 hours humanity borrowed and takes the whole planet as "
+    "interest."
 )
 
 MAX_CHARS = 200
-TERMINATORS = (".", "!", "?")
+
+_SENTENCE_TERMINATORS = ".!?"
 
 
 def validate(text: str) -> None:
-    """Enforce the gate: 1-200 chars, one sentence, no hidden newlines."""
-    if not text.strip():
-        raise SystemExit("entry must not be empty")
-    if len(text) > MAX_CHARS:
-        raise SystemExit(
-            f"entry is {len(text)} characters, over the {MAX_CHARS} limit"
+    """Raise ValueError unless *text* satisfies the competition gate."""
+    if not 1 <= len(text) <= MAX_CHARS:
+        raise ValueError(
+            f"entry must be 1-{MAX_CHARS} characters, got {len(text)}"
         )
-    if any(ch in text for ch in "\r\n"):
-        raise SystemExit("entry must be a single line")
-    terminators = sum(text.count(t) for t in TERMINATORS)
-    if terminators != 1 or not text.endswith(TERMINATORS):
-        raise SystemExit("entry must be exactly one sentence")
+    if text != text.strip():
+        raise ValueError("entry must not have leading or trailing whitespace")
+    if "\r" in text or "\n" in text:
+        raise ValueError("entry must be a single line")
+    if "  " in text:
+        raise ValueError("entry must not contain double spaces")
+    terminators = [c for c in text if c in _SENTENCE_TERMINATORS]
+    if len(terminators) != 1 or not text.endswith(terminators[0]):
+        raise ValueError("entry must end with exactly one sentence terminator")
 
 
 def main() -> None:
-    text = ENTRY.strip()
-    validate(text)
-
-    out_path = Path("/output") / "entry.txt"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(text + "\n", encoding="utf-8")
-
-    print(f"wrote {len(text)} characters to {out_path}")
+    validate(ENTRY)
+    output_dir = Path("/output")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "entry.txt").write_text(ENTRY + "\n", encoding="utf-8")
+    print(f"entry written: {len(ENTRY)} characters")
 
 
 if __name__ == "__main__":
